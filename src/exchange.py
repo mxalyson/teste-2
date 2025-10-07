@@ -213,9 +213,17 @@ class BybitExchange:
             logger.error(f"Error getting positions: {e}")
             return {}
     
+    async def close(self):
+        """Close exchange connection"""
+        try:
+            await self.exchange.close()
+            logger.info("Exchange connection closed")
+        except Exception as e:
+            logger.error(f"Error closing exchange: {e}")
+    
     async def cleanup(self):
         """Cleanup exchange connection"""
-        await self.exchange.close()
+        await self.close()
 
 # Alternative implementation using requests for REST API
 import requests
