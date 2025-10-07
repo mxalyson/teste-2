@@ -1,10 +1,9 @@
 import asyncio
 import signal
 import logging
-
-logger = logging.getLogger(__name__)
-logging.basicConfig(level=logging.INFO)
-
+from datetime import datetime
+from typing import Dict, List, Any, Optional
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from src.exchange import BybitExchange
 from src.strategy import TradingStrategy
@@ -12,8 +11,8 @@ from src.risk_management import RiskManager
 from src.order_manager import OrderManager
 from src.telegram_notifier import TelegramNotifier
 from src.backtester import Backtester
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from typing import Dict, List, Any, Optional
+
+logger = logging.getLogger(__name__)
 
 class TradingBot:
     def __init__(self, config: dict):
@@ -36,6 +35,7 @@ class TradingBot:
         self.active_signals = {}
     
     async def initialize(self):
+        """Initialize the trading bot components"""
         try:
             # Initialize exchange connection
             await self.exchange.initialize()
@@ -47,15 +47,14 @@ class TradingBot:
         
             # Schedule periodic tasks
             self._schedule_tasks()
+            
+            # Start the scheduler
+            self.scheduler.start()
          
             # Send startup notification
             await self.telegram.send_message("🤖 Trading Bot Started Successfully")
         
             logger.info("Trading bot initialized successfully")
-
-            # Keep the bot running
-            while True:
-                await asyncio.sleep(1)
             
         except Exception as e:
             logger.error(f"Failed to initialize trading bot: {e}")
@@ -281,13 +280,15 @@ class TradingBot:
         try:
             await self.initialize()  # inicializa bot e exchange
             self.running = True
-            self.scheduler.start()
 
+            logger.info("Trading bot is running. Press Ctrl+C to stop.")
+            
+            # Keep the bot running
             while self.running:
                 await asyncio.sleep(1)
 
         except Exception as e:
-            print(f"Error running trading bot: {e}")
+            logger.error(f"Error running trading bot: {e}")
             await self.shutdown()
 
     async def shutdown(self):
